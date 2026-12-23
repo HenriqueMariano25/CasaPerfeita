@@ -23,6 +23,12 @@ describe('Autenticação', () => {
     assert.match(cookie, /SameSite=Lax/i);
   });
 
+  test('nome do sistema (APP_NAME) é público, para a tela de login', async () => {
+    const r = await request(app).get('/api/config');
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body, { nome: 'Obra de Teste' });
+  });
+
   test('senha armazenada apenas como hash bcrypt', async () => {
     const { rows } = await pool.query("SELECT senha_hash FROM users WHERE email = 'admin@teste.com'");
     assert.match(rows[0].senha_hash, /^\$2[aby]\$/);

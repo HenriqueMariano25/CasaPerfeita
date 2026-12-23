@@ -18,6 +18,9 @@ import { rotasUsuarios } from './routes/usuarios.js';
 
 export const PASTA_PUBLICA = path.join(ROOT, 'dist', 'public');
 
+const escaparHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
 export function criarApp() {
   const app = express();
   app.disable('x-powered-by');
@@ -53,6 +56,11 @@ export function criarApp() {
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
+  // Pública: a tela de login precisa do nome antes de haver sessão.
+  app.get('/api/config', (_req, res) => {
+    res.json({ nome: config.appNome });
+  });
+
   app.get('/api/saude', async (_req, res) => {
     try {
       await pool.query('SELECT 1');
@@ -85,9 +93,13 @@ export function criarApp() {
       express.static(path.join(PASTA_PUBLICA, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }),
     );
     app.use(express.static(PASTA_PUBLICA, { index: false, maxAge: '1h' }));
+    // O <title> recebe o nome do sistema (APP_NAME) já no HTML, antes do JavaScript carregar.
+    const indexHtml = fs
+      .readFileSync(path.join(PASTA_PUBLICA, 'index.html'), 'utf8')
+      .replace(/<title>[^<]*<\/title>/, `<title>${escaparHtml(config.appNome)}</title>`);
     app.get(/^\/(?!api\/).*/, (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(PASTA_PUBLICA, 'index.html'));
+      res.type('html').send(indexHtml);
     });
   }
 

@@ -3,6 +3,7 @@ import App from './App.vue';
 import { aoExpirarSessao } from './api';
 import { auth } from './auth';
 import { avisar } from './avisos';
+import { carregarConfiguracao } from './configuracao';
 import { router } from './router';
 import './styles.css';
 
@@ -13,4 +14,5 @@ aoExpirarSessao(() => {
   router.push({ name: 'login' });
 });
 
-createApp(App).use(router).mount('#app');
+// O nome do sistema vem do servidor (APP_NAME); carrega antes de montar para não piscar.
+carregarConfiguracao().finally(() => createApp(App).use(router).mount('#app'));

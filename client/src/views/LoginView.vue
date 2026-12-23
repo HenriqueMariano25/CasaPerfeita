@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { mensagemDeErro } from '../api';
 import { entrar } from '../auth';
 import Icone from '../components/Icone.vue';
+import { configuracao } from '../configuracao';
 
 const route = useRoute();
 const router = useRouter();
@@ -37,7 +38,8 @@ async function enviar() {
     <form class="login-cartao" novalidate @submit.prevent="enviar">
       <div class="login-marca">
         <span class="marca-icone grande"><Icone nome="casa" :tamanho="26" /></span>
-        <h1>Acompanhamento da Obra</h1>
+        <h1>{{ configuracao.nome }}</h1>
+        <p class="login-subtitulo">Acompanhamento da obra</p>
         <p>Entre com o e-mail e a senha fornecidos pelo administrador.</p>
       </div>
 

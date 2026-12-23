@@ -1,4 +1,6 @@
-# Acompanhamento da Obra
+# CasaPerfeita
+
+Sistema de acompanhamento da obra.
 
 Painel web onde a equipe da casa e a construtora registram e acompanham os itens da obra (ajustes, novos itens e previsões), separados por cômodo, com status, responsável, prazo e histórico de alterações. Acesso por login com três papéis (admin, editor, leitor).
 
@@ -242,6 +244,7 @@ O `Dockerfile` é autocontido e não usa recurso exclusivo de nenhuma plataforma
 
 | Variável | Padrão | Descrição |
 |---|---|---|
+| `APP_NAME` | CasaPerfeita | nome exibido na interface, na aba do navegador e no relatório PDF |
 | `DATABASE_URL` | — | conexão com o Postgres (no compose é montada a partir de `POSTGRES_*`) |
 | `SESSION_SECRET` | — | obrigatório em produção, ≥ 32 caracteres |
 | `PORT` | 3000 | porta HTTP |
@@ -279,7 +282,7 @@ O `Dockerfile` é autocontido e não usa recurso exclusivo de nenhuma plataforma
 
 ## API (resumo)
 
-Todas as rotas ficam sob `/api` e exigem sessão, exceto login e saúde. Escritas exigem o header `X-CSRF-Token`.
+Todas as rotas ficam sob `/api` e exigem sessão, exceto login, saúde (`/saude`) e `GET /config` (nome do sistema). Escritas exigem o header `X-CSRF-Token`.
 
 | Método e rota | Papel |
 |---|---|

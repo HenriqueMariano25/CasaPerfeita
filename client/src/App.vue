@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { auth, ehAdmin, sair } from './auth';
+import { configuracao } from './configuracao';
 import Avisos from './components/Avisos.vue';
 import Icone from './components/Icone.vue';
 import { NOMES_PAPEIS } from './types';
@@ -23,7 +24,7 @@ async function fazerLogout() {
     <div class="topo-conteudo">
       <RouterLink to="/" class="marca">
         <span class="marca-icone"><Icone nome="casa" :tamanho="18" /></span>
-        <span class="marca-texto">Acompanhamento <strong>da Obra</strong></span>
+        <strong class="marca-texto">{{ configuracao.nome }}</strong>
       </RouterLink>
 
       <nav class="navegacao" aria-label="Principal">

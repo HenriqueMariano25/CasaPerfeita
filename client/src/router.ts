@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { auth, carregarSessao } from './auth';
+import { configuracao } from './configuracao';
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -30,5 +31,5 @@ router.beforeEach(async (to) => {
 });
 
 router.afterEach((to) => {
-  document.title = to.meta.titulo ? `${to.meta.titulo} · Acompanhamento da Obra` : 'Acompanhamento da Obra';
+  document.title = to.meta.titulo ? `${to.meta.titulo} · ${configuracao.nome}` : configuracao.nome;
 });

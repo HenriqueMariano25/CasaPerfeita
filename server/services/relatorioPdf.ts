@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import PDFDocument from 'pdfkit';
+import { config } from '../config.js';
 import { STATUS_ABERTOS, type Status } from '../dominio.js';
 import type { Item } from '../repositories/itens.js';
 import { formatarDataBr } from './itens.js';
@@ -81,7 +82,7 @@ export async function gerarRelatorioPdf(itens: Item[], opcoes: OpcoesRelatorio):
     margins: { top: MARGEM, bottom: MARGEM, left: MARGEM, right: MARGEM },
     bufferPages: true,
     compress: opcoes.comprimir ?? true,
-    info: { Title: 'Relatório da obra', Author: texto(opcoes.geradoPor), Creator: 'Acompanhamento da Obra' },
+    info: { Title: texto(`Relatório da obra · ${config.appNome}`), Author: texto(opcoes.geradoPor), Creator: texto(config.appNome) },
   });
   const partes: Buffer[] = [];
   doc.on('data', (p: Buffer) => partes.push(p));
@@ -267,7 +268,7 @@ export async function gerarRelatorioPdf(itens: Item[], opcoes: OpcoesRelatorio):
     doc.page.margins.bottom = 0; // escrever na área do rodapé sem criar página nova
     const yRodape = ALTURA - MARGEM + 6;
     doc.fillColor(COR.texto3).font('Helvetica').fontSize(7.5)
-      .text(texto(`Acompanhamento da Obra · relatório gerado em ${dataHora(geradoEm)}`), MARGEM, yRodape, { lineBreak: false })
+      .text(texto(`${config.appNome} · relatório gerado em ${dataHora(geradoEm)}`), MARGEM, yRodape, { lineBreak: false })
       .text(`Página ${n + 1} de ${paginas.count}`, MARGEM, yRodape, { width: UTIL, align: 'right', lineBreak: false });
   }
 

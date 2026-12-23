@@ -38,6 +38,8 @@ const SEGREDO_DEV = 'segredo-apenas-para-desenvolvimento-nao-use-em-producao';
 export const config = {
   isProd,
   isTest,
+  /** Nome exibido na interface, no título da aba e no relatório PDF. */
+  appNome: (env.APP_NAME ?? '').trim().slice(0, 60) || 'CasaPerfeita',
   port: numero(env.PORT, 3000),
   databaseUrl: env.DATABASE_URL ?? '',
   sessionSecret: env.SESSION_SECRET || (isProd ? '' : SEGREDO_DEV),

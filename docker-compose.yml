@@ -7,6 +7,7 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
+      APP_NAME: ${APP_NAME:-CasaPerfeita}
       PORT: ${PORT:-3000}
       DATABASE_URL: postgres://${POSTGRES_USER:-obra}:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}@db:5432/${POSTGRES_DB:-obra}
       SESSION_SECRET: ${SESSION_SECRET:?Defina SESSION_SECRET no .env}
