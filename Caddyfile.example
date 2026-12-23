@@ -1,0 +1,6 @@
+# Copie para /etc/caddy/Caddyfile no VPS e troque o domínio.
+# O Caddy obtém e renova o certificado HTTPS (Let's Encrypt) automaticamente.
+obra.seudominio.com.br {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}

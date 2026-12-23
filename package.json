@@ -1,0 +1,58 @@
+{
+  "name": "casa-perfeita-obra",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Painel de acompanhamento da obra: itens por cômodo, status, responsáveis, prazos e histórico.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "tsx watch server/index.ts",
+    "dev:client": "vite --config client/vite.config.ts",
+    "build": "npm run build:client && npm run build:server",
+    "build:client": "vue-tsc --noEmit -p client/tsconfig.json && vite build --config client/vite.config.ts",
+    "build:server": "tsc -p tsconfig.server.json",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.test.json --noEmit && vue-tsc --noEmit -p client/tsconfig.json",
+    "start": "node dist/server/index.js",
+    "migrate": "node bin/cli.mjs migrate",
+    "create-admin": "node bin/cli.mjs create-admin",
+    "import-csv": "node bin/cli.mjs import-csv",
+    "test": "tsx --test --test-concurrency=1 server/test/auth.test.ts server/test/permissoes.test.ts server/test/itens.test.ts server/test/usuarios.test.ts server/test/csv.test.ts server/test/anexos.test.ts server/test/relatorio.test.ts",
+    "test:db": "docker compose -f docker-compose.test.yml -p obra-test up -d --wait",
+    "test:db:down": "docker compose -f docker-compose.test.yml -p obra-test down"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "morgan": "^1.10.0",
+    "multer": "^2.5.0",
+    "pdfkit": "^0.15.2",
+    "pg": "^8.13.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.8",
+    "@types/express": "^5.0.0",
+    "@types/morgan": "^1.9.9",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^20.17.19",
+    "@types/pdfkit": "^0.17.7",
+    "@types/pg": "^8.11.11",
+    "@types/supertest": "^6.0.2",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "concurrently": "^9.1.2",
+    "supertest": "^7.0.0",
+    "tsx": "^4.19.3",
+    "typescript": "~5.7.3",
+    "vite": "^6.2.0",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0",
+    "vue-tsc": "^3.4.4"
+  }
+}

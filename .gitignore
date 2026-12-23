@@ -1,0 +1,14 @@
+node_modules/
+dist/
+uploads/
+.env
+.env.*
+!.env.example
+*.log
+backups/
+*.sql.gz
+*.dump
+.DS_Store
+.idea/
+.vscode/
+coverage/
