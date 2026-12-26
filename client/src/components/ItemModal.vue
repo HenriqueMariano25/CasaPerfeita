@@ -62,6 +62,8 @@ interface DetalheItem {
 
 /** Depois de enviar/remover anexos: atualiza anexos e histórico sem perder edições não salvas do formulário. */
 async function aoAlterarAnexos() {
+  // Item novo: os anexos da fila são enviados ao salvar, e salvar() já fecha o modal e atualiza a lista.
+  if (props.itemId === null) return;
   try {
     const r = await api.get<DetalheItem>(`/itens/${props.itemId}`);
     item.value = r.item;
