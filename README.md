@@ -109,28 +109,32 @@ docker compose down                     # parar (os dados ficam no volume "pgdat
 
 ### Backup e restauração
 
-O backup tem **duas partes**: o banco e a pasta de anexos. Uma sem a outra fica incompleta.
+O serviço `backup` do compose (código em `deploy/backup/`) faz **todo dia, às `BACKUP_TIME`** (padrão 03:00), o backup das **duas partes**: o banco (`pg_dump`) e a pasta de anexos. Uma sem a outra fica incompleta. Backups com mais de `BACKUP_KEEP_DAYS` dias (padrão 30) são apagados.
+
+Os arquivos ficam no servidor em `/opt/backups/casaperfeita`:
+
+```
+/opt/backups/casaperfeita/banco/obra-2026-12-26_0300.sql.gz
+/opt/backups/casaperfeita/anexos/anexos-2026-12-26_0300.tar.gz
+```
+
+Comandos, dentro do container `backup` (`docker compose exec backup <comando>` ou, no Coolify, aba **Terminal** do serviço `backup`):
 
 ```bash
-# backup (arquivos compactados com data)
-mkdir -p backups
-docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' | gzip > backups/obra-$(date +%F).sql.gz
-docker compose exec -T app tar czf - -C /app/uploads --exclude=./tmp . > backups/anexos-$(date +%F).tar.gz
-
-# restaurar (sobrescreve o banco atual)
-docker compose stop app
-gunzip -c backups/obra-AAAA-MM-DD.sql.gz | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-docker compose start app
-docker compose exec -T app tar xzf - -C /app/uploads < backups/anexos-AAAA-MM-DD.tar.gz
+backup                                            # faz um backup agora
+restore                                           # lista os backups disponíveis
+restore 2026-12-26_0300                           # mostra o que seria restaurado (não altera nada)
+restore 2026-12-26_0300 --confirmar               # restaura banco e anexos
+restore 2026-12-26_0300 --confirmar --so-banco    # ou --so-anexos
 ```
 
-No VPS, um cron diário resolve o backup (guardando 30 dias):
+A restauração **sobrescreve o banco atual**. Depois dela, reinicie o serviço `app`. Os logs do serviço `backup` mostram cada execução e eventuais erros.
 
-```cron
-0 3 * * * cd /opt/obra && docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' | gzip > backups/obra-$(date +\%F).sql.gz && docker compose exec -T app tar czf - -C /app/uploads --exclude=./tmp . > backups/anexos-$(date +\%F).tar.gz && find backups -name '*.gz' -mtime +30 -delete
+**Copie os backups para fora do servidor** de vez em quando: um backup que só existe no próprio VPS não protege contra perda do servidor. Do seu computador:
+
+```bash
+scp -r root@IP_DO_VPS:/opt/backups/casaperfeita ./backups-casaperfeita
 ```
-
-Copie a pasta `backups/` para fora do servidor (outro disco, outro provedor); um backup que só existe no próprio VPS não protege contra perda do servidor.
 
 ### Importar itens de um CSV
 
@@ -226,9 +230,31 @@ Exemplo com Ubuntu 24.04 e um domínio `obra.seudominio.com.br` cujo registro DN
    sudo systemctl reload caddy
    ```
    Acesse `https://obra.seudominio.com.br`.
-6. **Backup**: configure o cron da seção de backup e copie os arquivos para fora do VPS.
+6. **Backup**: o serviço `backup` já sobe junto e roda todo dia (veja a seção de backup). Copie os arquivos para fora do VPS de vez em quando.
 
 **Atualizar**: `git pull && docker compose up -d --build`. As migrações novas rodam sozinhas.
+
+## Publicar com o Coolify (deploy a cada push no GitHub)
+
+O [Coolify](https://coolify.io) (open source, instalado no próprio VPS) faz o build a partir do GitHub, cuida do HTTPS pelo Traefik e permite vários projetos no mesmo servidor. O `docker-compose.yml` já está preparado para ele: o `app` não publica porta no host (o Traefik acessa pela rede interna) e o mapeamento de porta usado no fluxo com Caddy fica no `docker-compose.override.yml`, que o Coolify ignora.
+
+1. **VPS** (Ubuntu 24.04): acesso SSH por chave e firewall liberando só 22, 80, 443 e, durante a instalação, 8000.
+   ```bash
+   sudo ufw allow OpenSSH && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw allow 8000 && sudo ufw enable
+   curl -fsSL https://cdn.coollabs.io/coolify/install.sh | sudo bash
+   ```
+2. **Crie a conta admin imediatamente** em `http://IP_DO_VPS:8000`. O primeiro cadastro vira administrador.
+3. Em **Settings**, defina o domínio do painel (ex.: `https://coolify.IP_DO_VPS.sslip.io`, com HTTPS). Depois feche a porta 8000: `sudo ufw delete allow 8000`.
+4. **Sources → GitHub App**: conecte sua conta e libere o repositório.
+5. **Projects → New → Private Repository (GitHub App)** → repositório e branch `main` → Build Pack **Docker Compose**, arquivo `/docker-compose.yml`.
+6. No serviço **app**, defina o domínio com a porta interna: `https://obra.IP_DO_VPS.sslip.io:3000` (troque os pontos do IP normalmente, ex.: `obra.203.0.113.10.sslip.io`). O `:3000` só diz ao Traefik a porta do container; o acesso continua pela 443.
+   - **Use `https://`**: com `COOKIE_SECURE=true` o login não funciona em `http://`.
+   - Sem domínio próprio, o [sslip.io](https://sslip.io) resolve qualquer nome terminado em `IP.sslip.io` para esse IP, e o Let's Encrypt emite o certificado normalmente.
+7. **Environment Variables**: preencha `POSTGRES_PASSWORD`, `SESSION_SECRET` (≥ 32 caracteres), `ADMIN_EMAIL` e `ADMIN_PASSWORD`. As demais têm padrão.
+8. **Deploy**. Com o GitHub App, cada push na `main` gera um novo deploy (opção *Auto Deploy*).
+9. Depois do primeiro login, **apague `ADMIN_PASSWORD`** das variáveis.
+
+Banco (`pgdata`) e anexos (`uploads`) ficam em volumes do Docker e não se perdem entre deploys. O backup diário roda pelo serviço `backup` (veja a seção de backup).
 
 ### Plataformas que aceitam Dockerfile (Render, Railway, Fly.io)
 
@@ -250,17 +276,20 @@ O `Dockerfile` é autocontido e não usa recurso exclusivo de nenhuma plataforma
 | `PORT` | 3000 | porta HTTP |
 | `SESSION_TTL_HOURS` | 168 | validade da sessão; renovada com o uso |
 | `COOKIE_SECURE` | `true` em produção | cookie só por HTTPS (nome `__Host-obra_sid`) |
-| `TRUST_PROXY` | — | `1` atrás de um proxy reverso (IP real para rate limit e logs) |
+| `TRUST_PROXY` | — (compose: `1`) | `1` atrás de um proxy reverso (IP real para rate limit e logs) |
 | `LOGIN_MAX_ATTEMPTS` / `LOGIN_WINDOW_MINUTES` | 10 / 15 | rate limit de logins com erro por IP |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | — | admin inicial, se o banco não tiver usuários |
-| `APP_BIND` | 127.0.0.1 | interface em que o compose publica a porta |
+| `APP_BIND` | 127.0.0.1 | interface em que o compose publica a porta (`docker-compose.override.yml`; não usado no Coolify) |
 | `UPLOADS_DIR` | `./uploads` (Docker: volume `uploads`) | pasta dos anexos |
 | `TZ` | America/Sao_Paulo | fuso para datas no CSV e "prazo vencido" no resumo |
+| `BACKUP_TIME` | 03:00 | horário do backup diário (serviço `backup`) |
+| `BACKUP_KEEP_DAYS` | 30 | por quantos dias os backups são guardados |
 
 ## Estrutura
 
 ```
-├── Dockerfile, docker-compose.yml, docker-compose.test.yml, Caddyfile.example, .env.example
+├── Dockerfile, docker-compose.yml, docker-compose.override.yml, docker-compose.test.yml, Caddyfile.example, .env.example
+├── deploy/backup/              # serviço de backup diário: agendador, backup e restore
 ├── bin/cli.mjs                 # executa os comandos (fonte com tsx em dev, dist/ em produção)
 ├── server/
 │   ├── index.ts                # inicialização: migrações, admin inicial, limpeza de sessões, listen

@@ -1,0 +1,7 @@
+# Carregado automaticamente quando se roda "docker compose" direto (VPS com Caddy ou máquina local).
+# O Coolify lê só o docker-compose.yml e ignora este arquivo: lá o acesso passa pelo Traefik.
+services:
+  app:
+    ports:
+      # Por padrão só escuta em 127.0.0.1: o acesso externo passa pelo proxy reverso (Caddy).
+      - "${APP_BIND:-127.0.0.1}:${PORT:-3000}:${PORT:-3000}"
