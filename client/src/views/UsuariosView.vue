@@ -115,7 +115,8 @@ async function encerrarSessoes(u: UsuarioAdmin) {
         <div class="usuario-info">
           <span class="avatar" aria-hidden="true">{{ u.nome.charAt(0).toUpperCase() }}</span>
           <div>
-            <strong>{{ u.nome }} <span v-if="u.id === auth.usuario?.id" class="etiqueta">você</span></strong>
+            <strong>{{ u.nome }} <span v-if="u.id === auth.usuario?.id" class="etiqueta">você</span>
+              <span v-if="u.trocar_senha" class="etiqueta" title="A pessoa ainda não trocou a senha definida pelo administrador">troca de senha pendente</span></strong>
             <small>{{ u.email }}</small>
             <small class="meta">
               Desde {{ dataBr(u.criado_em) }} ·
@@ -178,7 +179,7 @@ async function encerrarSessoes(u: UsuarioAdmin) {
           <span>Senha inicial</span>
           <input v-model="novo.senha" type="password" autocomplete="new-password" :minlength="LIMITES.senhaMin" :class="{ invalido: novo.erros.senha }" required />
           <small v-if="novo.erros.senha" class="erro-campo">{{ novo.erros.senha }}</small>
-          <small v-else class="dica">Mínimo de {{ LIMITES.senhaMin }} caracteres. Oriente a pessoa a trocá-la no perfil.</small>
+          <small v-else class="dica">Mínimo de {{ LIMITES.senhaMin }} caracteres. A pessoa vai precisar trocá-la no primeiro acesso.</small>
         </label>
         <fieldset class="campo">
           <legend>Papel</legend>
@@ -201,7 +202,7 @@ async function encerrarSessoes(u: UsuarioAdmin) {
 
     <BaseModal v-if="senha.usuario" :titulo="`Redefinir senha de ${senha.usuario.nome}`" @fechar="senha.usuario = null">
       <form id="form-senha" class="form-pilha" novalidate @submit.prevent="redefinirSenha">
-        <p class="dica">As sessões abertas desse usuário serão encerradas.</p>
+        <p class="dica">As sessões abertas desse usuário serão encerradas, e ele vai precisar trocar a senha no próximo acesso.</p>
         <label class="campo">
           <span>Nova senha</span>
           <input v-model="senha.valor" type="password" autocomplete="new-password" :class="{ invalido: senha.erro }" required />

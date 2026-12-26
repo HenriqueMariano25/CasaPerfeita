@@ -12,10 +12,17 @@ export async function listar() {
   return lista.map((u) => ({ ...u, sessoes_ativas: ativas.get(u.id) ?? 0 }));
 }
 
-export async function criar(dados: { nome: string; email: string; senha: string; papel: Papel }) {
+/**
+ * trocarSenha: obriga a troca no primeiro acesso. Ligado quando o admin cria a conta pela tela de usuários;
+ * desligado para o admin criado pelo comando create-admin ou por ADMIN_EMAIL, que já escolheu a própria senha.
+ */
+export async function criar(
+  dados: { nome: string; email: string; senha: string; papel: Papel },
+  { trocarSenha = false }: { trocarSenha?: boolean } = {},
+) {
   const senhaHash = await gerarHashSenha(dados.senha);
   try {
-    return await repo.inserir(pool, { ...dados, senhaHash });
+    return await repo.inserir(pool, { ...dados, senhaHash, trocarSenha });
   } catch (err) {
     if ((err as { code?: string }).code === '23505') {
       throw new HttpError(409, 'Já existe um usuário com este e-mail.', { email: 'E-mail já cadastrado.' });
@@ -56,7 +63,8 @@ export async function atualizar(
 export async function redefinirSenha(id: number, senha: string) {
   const usuario = await repo.buscarPorId(pool, id);
   if (!usuario) throw naoEncontrado('Usuário');
-  await repo.atualizarSenha(pool, id, await gerarHashSenha(senha));
+  // Senha definida pelo admin: a pessoa precisa trocá-la no próximo acesso.
+  await repo.atualizarSenha(pool, id, await gerarHashSenha(senha), true);
   await sessoes.removerDoUsuario(pool, id);
 }
 

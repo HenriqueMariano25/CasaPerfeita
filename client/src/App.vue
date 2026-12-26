@@ -10,7 +10,7 @@ import { NOMES_PAPEIS } from './types';
 const route = useRoute();
 const router = useRouter();
 const menuAberto = ref(false);
-const mostrarTopo = computed(() => !!auth.usuario && route.name !== 'login');
+const mostrarTopo = computed(() => !!auth.usuario && route.name !== 'login' && route.name !== 'trocar-senha');
 
 async function fazerLogout() {
   menuAberto.value = false;

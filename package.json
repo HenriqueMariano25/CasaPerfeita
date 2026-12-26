@@ -19,7 +19,7 @@
     "migrate": "node bin/cli.mjs migrate",
     "create-admin": "node bin/cli.mjs create-admin",
     "import-csv": "node bin/cli.mjs import-csv",
-    "test": "tsx --test --test-concurrency=1 server/test/auth.test.ts server/test/permissoes.test.ts server/test/itens.test.ts server/test/usuarios.test.ts server/test/csv.test.ts server/test/anexos.test.ts server/test/relatorio.test.ts",
+    "test": "tsx --test --test-concurrency=1 server/test/auth.test.ts server/test/permissoes.test.ts server/test/itens.test.ts server/test/usuarios.test.ts server/test/troca-senha.test.ts server/test/csv.test.ts server/test/anexos.test.ts server/test/relatorio.test.ts",
     "test:db": "docker compose -f docker-compose.test.yml -p obra-test up -d --wait",
     "test:db:down": "docker compose -f docker-compose.test.yml -p obra-test down"
   },

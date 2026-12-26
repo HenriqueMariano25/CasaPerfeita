@@ -14,6 +14,7 @@ Painel web onde a equipe da casa e a construtora registram e acompanham os itens
 - **Relatório em PDF** dos itens filtrados, para reuniões ou para repassar a outras pessoas
 - Atalhos de filtro para pendências: "Em aberto (todos)" e "Com prazo vencido"
 - Gestão de usuários e de cômodos (admin), troca da própria senha
+- Troca de senha obrigatória no primeiro acesso: quem recebe uma senha do admin (conta nova ou senha redefinida) precisa escolher a própria antes de usar o sistema. O admin criado por `create-admin` ou `ADMIN_EMAIL` não passa por isso
 - Interface responsiva (no celular as tabelas viram cartões), tema claro/escuro automático
 
 ## Stack
@@ -188,11 +189,12 @@ npm run test:db:down   # remove o banco de teste
 
 Para usar outro banco, defina `TEST_DATABASE_URL`. Por segurança, a URL precisa conter "test", porque os testes apagam e recriam o schema.
 
-Cobertura (46 testes em 7 arquivos):
+Cobertura (52 testes em 8 arquivos):
 
 - **auth**: login válido (cookie httpOnly/sameSite), hash bcrypt, sessão guardada como HMAC, mensagem genérica para erro, rotas exigem sessão, CSRF obrigatório, logout encerra a sessão, usuário inativo bloqueado, troca de senha encerra as outras sessões, rate limit no login
 - **permissões**: leitor lê tudo mas recebe 403 em qualquer escrita (item, status, exclusão, cômodos, usuários); editor não exclui nem administra; admin exclui com registro no histórico
 - **itens**: código sequencial por cômodo, validação no servidor, troca de status gera histórico, edição registra as mudanças, histórico imutável no banco, filtros/busca/ordenação, resumo, exportação CSV
+- **troca de senha obrigatória**: conta criada pelo admin e senha redefinida exigem a troca; até trocar, só `/api/auth` responde (403 `TROCA_DE_SENHA`); a nova senha precisa ser diferente; admin do `create-admin` não é afetado; logout funciona com a troca pendente
 - **usuários**: proteção do último admin (desativar/rebaixar), desativação encerra sessões, e-mail duplicado, redefinição de senha, encerrar sessões
 - **anexos**: envio de foto (com miniatura), PDF e Excel; nome com acentos; histórico e contagem; recusa de tipo disfarçado e de arquivo acima de 20 MB; leitor só vê e baixa; foto exibida no navegador e PDF baixado; acesso exige login; só quem enviou remove (nem outro editor, nem admin); remoção lógica; nenhum temporário esquecido
 - **relatório**: filtros "em aberto" e "vencidos"; PDF exige login e qualquer papel gera; contém só os itens filtrados; não quebra com emoji/setas; PDF válido sem resultados; paginação com muitos itens; miniatura ilegível é ignorada
@@ -244,7 +246,7 @@ O [Coolify](https://coolify.io) (open source, instalado no próprio VPS) faz o b
    curl -fsSL https://cdn.coollabs.io/coolify/install.sh | sudo bash
    ```
 2. **Crie a conta admin imediatamente** em `http://IP_DO_VPS:8000`. O primeiro cadastro vira administrador.
-3. Em **Settings**, defina o domínio do painel (ex.: `https://coolify.IP_DO_VPS.sslip.io`, com HTTPS). Depois feche a porta 8000: `sudo ufw delete allow 8000`.
+3. Em **Settings**, defina o domínio do painel (ex.: `https://coolify.IP_DO_VPS.sslip.io`, com HTTPS) e **desative novos cadastros** (Registration). Fechar a 8000 no `ufw` não adianta: o Docker publica as portas dele passando por cima do `ufw`. A proteção é a conta criada, o cadastro desligado e uma senha forte.
 4. **Sources → GitHub App**: conecte sua conta e libere o repositório.
 5. **Projects → New → Private Repository (GitHub App)** → repositório e branch `main` → Build Pack **Docker Compose**, arquivo `/docker-compose.yml`.
 6. No serviço **app**, defina o domínio com a porta interna: `https://obra.IP_DO_VPS.sslip.io:3000` (troque os pontos do IP normalmente, ex.: `obra.203.0.113.10.sslip.io`). O `:3000` só diz ao Traefik a porta do container; o acesso continua pela 443.

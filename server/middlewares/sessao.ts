@@ -2,7 +2,7 @@ import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import { config } from '../config.js';
 import { pool } from '../db/pool.js';
 import type { Papel } from '../dominio.js';
-import { naoAutenticado, proibido } from '../erros.js';
+import { naoAutenticado, proibido, trocaDeSenhaPendente } from '../erros.js';
 import * as sessoes from '../repositories/sessoes.js';
 import { idDaSessao, ttlMs } from '../services/auth.js';
 
@@ -13,6 +13,7 @@ export interface UsuarioLogado {
   nome: string;
   email: string;
   papel: Papel;
+  trocarSenha: boolean;
 }
 
 declare global {
@@ -53,7 +54,7 @@ export async function carregarSessao(req: Request, res: Response, next: NextFunc
     res.cookie(COOKIE_SESSAO, token, opcoesCookie(novaExpiracao));
   }
 
-  req.usuario = { id: s.user_id, nome: s.nome, email: s.email, papel: s.papel };
+  req.usuario = { id: s.user_id, nome: s.nome, email: s.email, papel: s.papel, trocarSenha: s.trocar_senha };
   req.sessao = { id, csrfToken: s.csrf_token };
   next();
 }
@@ -62,6 +63,15 @@ export function exigirLogin(req: Request, _res: Response, next: NextFunction) {
   if (!req.usuario) throw naoAutenticado();
   next();
 }
+
+/** Enquanto a troca de senha obrigatória estiver pendente, só as rotas de /api/auth respondem. */
+export function exigirSenhaDefinida(req: Request, _res: Response, next: NextFunction) {
+  if (req.usuario?.trocarSenha) throw trocaDeSenhaPendente();
+  next();
+}
+
+/** Sessão válida e sem troca de senha pendente: o que as rotas da aplicação exigem. */
+export const exigirAcesso = [exigirLogin, exigirSenhaDefinida];
 
 export function exigirPapel(...papeis: Papel[]) {
   return (req: Request, _res: Response, next: NextFunction) => {

@@ -7,6 +7,8 @@ export interface Usuario {
   email: string;
   papel: Papel;
   ativo: boolean;
+  /** O usuário precisa trocar a senha antes de usar o sistema. */
+  trocar_senha: boolean;
   criado_em: Date;
 }
 
@@ -14,7 +16,7 @@ export interface UsuarioComSenha extends Usuario {
   senha_hash: string;
 }
 
-const COLUNAS = 'id, nome, email, papel, ativo, criado_em';
+const COLUNAS = 'id, nome, email, papel, ativo, trocar_senha, criado_em';
 
 export async function listar(db: Db): Promise<Usuario[]> {
   const { rows } = await db.query<Usuario>(`SELECT ${COLUNAS} FROM users ORDER BY ativo DESC, nome`);
@@ -46,11 +48,11 @@ export async function contar(db: Db): Promise<number> {
 
 export async function inserir(
   db: Db,
-  dados: { nome: string; email: string; senhaHash: string; papel: Papel },
+  dados: { nome: string; email: string; senhaHash: string; papel: Papel; trocarSenha: boolean },
 ): Promise<Usuario> {
   const { rows } = await db.query<Usuario>(
-    `INSERT INTO users (nome, email, senha_hash, papel) VALUES ($1, $2, $3, $4) RETURNING ${COLUNAS}`,
-    [dados.nome, dados.email, dados.senhaHash, dados.papel],
+    `INSERT INTO users (nome, email, senha_hash, papel, trocar_senha) VALUES ($1, $2, $3, $4, $5) RETURNING ${COLUNAS}`,
+    [dados.nome, dados.email, dados.senhaHash, dados.papel, dados.trocarSenha],
   );
   return rows[0];
 }
@@ -73,8 +75,9 @@ export async function atualizar(
   return rows[0] ?? null;
 }
 
-export async function atualizarSenha(db: Db, id: number, senhaHash: string): Promise<void> {
-  await db.query('UPDATE users SET senha_hash = $2 WHERE id = $1', [id, senhaHash]);
+/** Grava a nova senha; trocarSenha = true obriga o usuário a trocá-la no próximo acesso. */
+export async function atualizarSenha(db: Db, id: number, senhaHash: string, trocarSenha: boolean): Promise<void> {
+  await db.query('UPDATE users SET senha_hash = $2, trocar_senha = $3 WHERE id = $1', [id, senhaHash, trocarSenha]);
 }
 
 /** Trava as linhas dos admins ativos (usar dentro de transação) e devolve os ids. */

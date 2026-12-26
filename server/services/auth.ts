@@ -55,7 +55,11 @@ export async function trocarPropriaSenha(
   if (!hash || !(await conferirSenha(senhaAtual, hash))) {
     throw new HttpError(400, 'Senha atual incorreta.', { senhaAtual: 'Senha atual incorreta.' });
   }
-  await usuarios.atualizarSenha(pool, userId, await gerarHashSenha(novaSenha));
+  if (novaSenha === senhaAtual) {
+    const msg = 'A nova senha precisa ser diferente da atual.';
+    throw new HttpError(400, msg, { novaSenha: msg });
+  }
+  await usuarios.atualizarSenha(pool, userId, await gerarHashSenha(novaSenha), false);
   // Encerra as outras sessões; a atual continua válida.
   await sessoes.removerDoUsuario(pool, userId, sessaoAtualId);
 }

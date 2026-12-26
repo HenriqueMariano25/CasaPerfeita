@@ -9,6 +9,7 @@ export interface SessaoComUsuario {
   nome: string;
   email: string;
   papel: Papel;
+  trocar_senha: boolean;
 }
 
 export async function inserir(
@@ -24,7 +25,7 @@ export async function inserir(
 /** Sessão válida (não expirada) de um usuário ativo. */
 export async function buscarValida(db: Db, id: string): Promise<SessaoComUsuario | null> {
   const { rows } = await db.query<SessaoComUsuario>(
-    `SELECT s.id, s.csrf_token, s.expira_em, u.id AS user_id, u.nome, u.email, u.papel
+    `SELECT s.id, s.csrf_token, s.expira_em, u.id AS user_id, u.nome, u.email, u.papel, u.trocar_senha
        FROM sessions s
        JOIN users u ON u.id = s.user_id
       WHERE s.id = $1 AND s.expira_em > now() AND u.ativo`,

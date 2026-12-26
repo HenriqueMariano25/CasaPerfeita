@@ -8,7 +8,7 @@ import { config, ROOT } from './config.js';
 import { pool } from './db/pool.js';
 import { protecaoCsrf } from './middlewares/csrf.js';
 import { rotaApiNaoEncontrada, tratarErros } from './middlewares/erros.js';
-import { carregarSessao, exigirLogin } from './middlewares/sessao.js';
+import { carregarSessao, exigirAcesso } from './middlewares/sessao.js';
 import { rotasAnexos, rotasAnexosDoItem } from './routes/anexos.js';
 import { rotasAuth } from './routes/auth.js';
 import { rotasComodos } from './routes/comodos.js';
@@ -78,12 +78,12 @@ export function criarApp() {
   app.use(protecaoCsrf);
 
   app.use('/api/auth', rotasAuth);
-  app.use('/api/usuarios', exigirLogin, rotasUsuarios);
-  app.use('/api/comodos', exigirLogin, rotasComodos);
-  app.use('/api/itens/:id/anexos', exigirLogin, rotasAnexosDoItem);
-  app.use('/api/itens', exigirLogin, rotasItens);
-  app.use('/api/anexos', exigirLogin, rotasAnexos);
-  app.use('/api/historico', exigirLogin, rotasHistorico);
+  app.use('/api/usuarios', exigirAcesso, rotasUsuarios);
+  app.use('/api/comodos', exigirAcesso, rotasComodos);
+  app.use('/api/itens/:id/anexos', exigirAcesso, rotasAnexosDoItem);
+  app.use('/api/itens', exigirAcesso, rotasItens);
+  app.use('/api/anexos', exigirAcesso, rotasAnexos);
+  app.use('/api/historico', exigirAcesso, rotasHistorico);
   app.use('/api', rotaApiNaoEncontrada);
 
   // Front-end compilado (produção). Em desenvolvimento o Vite serve o front e faz proxy de /api.

@@ -12,7 +12,8 @@ rotasUsuarios.get('/', async (_req, res) => {
 
 rotasUsuarios.post('/', async (req, res) => {
   const dados = criarUsuarioSchema.parse(req.body);
-  res.status(201).json(await servico.criar(dados));
+  // Senha inicial definida pelo admin: a pessoa troca no primeiro acesso.
+  res.status(201).json(await servico.criar(dados, { trocarSenha: true }));
 });
 
 rotasUsuarios.patch('/:id', async (req, res) => {
@@ -25,7 +26,7 @@ rotasUsuarios.post('/:id/senha', async (req, res) => {
   const id = idParam.parse(req.params.id);
   const { senha } = redefinirSenhaSchema.parse(req.body);
   await servico.redefinirSenha(id, senha);
-  res.json({ mensagem: 'Senha redefinida. As sessões do usuário foram encerradas.' });
+  res.json({ mensagem: 'Senha redefinida. A pessoa vai precisar trocá-la no próximo acesso.' });
 });
 
 rotasUsuarios.post('/:id/encerrar-sessoes', async (req, res) => {

@@ -1,5 +1,6 @@
 let csrfToken = '';
 let aoExpirar: (() => void) | null = null;
+let aoExigirTroca: (() => void) | null = null;
 
 export function definirCsrf(token: string) {
   csrfToken = token;
@@ -10,11 +11,17 @@ export function aoExpirarSessao(fn: () => void) {
   aoExpirar = fn;
 }
 
+/** Chamado quando a API recusa o acesso porque a troca de senha obrigatória está pendente. */
+export function aoExigirTrocaDeSenha(fn: () => void) {
+  aoExigirTroca = fn;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
     public campos: Record<string, string> = {},
+    public codigo?: string,
   ) {
     super(message);
   }
@@ -47,7 +54,8 @@ async function requisicao<T>(metodo: string, url: string, corpo?: unknown, opcoe
 
   if (!resposta.ok) {
     if (resposta.status === 401 && !opcoes.silencioso) aoExpirar?.();
-    throw new ApiError(resposta.status, dados?.erro ?? 'Erro inesperado. Tente novamente.', dados?.campos ?? {});
+    if (resposta.status === 403 && dados?.codigo === 'TROCA_DE_SENHA') aoExigirTroca?.();
+    throw new ApiError(resposta.status, dados?.erro ?? 'Erro inesperado. Tente novamente.', dados?.campos ?? {}, dados?.codigo);
   }
   return dados as T;
 }
@@ -75,6 +83,7 @@ export function enviarArquivo<T>(url: string, dados: FormData, aoProgredir?: (fr
       const corpo = xhr.response;
       if (xhr.status >= 200 && xhr.status < 300) return resolve(corpo as T);
       if (xhr.status === 401) aoExpirar?.();
+      if (xhr.status === 403 && corpo?.codigo === 'TROCA_DE_SENHA') aoExigirTroca?.();
       reject(new ApiError(xhr.status, corpo?.erro ?? 'Falha no envio do arquivo.', corpo?.campos ?? {}));
     };
     xhr.onerror = () => reject(new ApiError(0, 'Sem conexão com o servidor. Verifique sua internet.'));

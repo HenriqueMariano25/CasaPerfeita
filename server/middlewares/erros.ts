@@ -28,7 +28,11 @@ export function tratarErros(err: unknown, req: Request, res: Response, _next: Ne
   }
 
   if (err instanceof HttpError) {
-    return res.status(err.status).json({ erro: err.message, ...(err.campos ? { campos: err.campos } : {}) });
+    return res.status(err.status).json({
+      erro: err.message,
+      ...(err.campos ? { campos: err.campos } : {}),
+      ...(err.codigo ? { codigo: err.codigo } : {}),
+    });
   }
 
   // JSON malformado ou corpo grande demais (body-parser).

@@ -16,10 +16,13 @@ export interface Usuario {
   nome: string;
   email: string;
   papel: Papel;
+  /** Senha definida pelo admin: precisa ser trocada antes de usar o sistema. */
+  trocarSenha?: boolean;
 }
 
 export interface UsuarioAdmin extends Usuario {
   ativo: boolean;
+  trocar_senha: boolean;
   criado_em: string;
   sessoes_ativas: number;
 }

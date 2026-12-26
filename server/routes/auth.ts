@@ -29,7 +29,13 @@ rotasAuth.post('/login', limiteLogin, async (req, res) => {
   const s = await criarSessao(usuario.id, { ip: req.ip, userAgent: req.get('user-agent') });
   res.cookie(COOKIE_SESSAO, s.token, opcoesCookie(s.expiraEm));
   res.json({
-    usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email, papel: usuario.papel },
+    usuario: {
+      id: usuario.id,
+      nome: usuario.nome,
+      email: usuario.email,
+      papel: usuario.papel,
+      trocarSenha: usuario.trocar_senha,
+    },
     csrfToken: s.csrfToken,
   });
 });
